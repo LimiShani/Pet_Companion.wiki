@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Document** | Detailed inventory of every feature as it exists today: screens, behaviour, rules, data, tests |
-| **Source state** | `main` at commit `231246c`, 6 October 2026 |
+| **Source state** | `main` at commit `a3cb239`, 7 October 2026 |
 | **Companion pages** | [[Design-Document]] · [[Technical-Document]] · [[Legal-Document]] |
 
 Status legend: **Live** = implemented, tested and merged to `main`. **Live (backend step pending)** = code merged, but a server-side step (migration, function deployment, scheduler) still has to be run by the owner. **Not built** = mentioned in research or docs only.
@@ -22,8 +22,10 @@ Status legend: **Live** = implemented, tested and merged to `main`. **Live (back
 | 8 | Emergency: contacts, card, kit, lost-pet card | Live | `health.emergency.view/edit/export` | `vets`, `health_profiles`, `emergency_kit_items`, `lost_pet_cards` |
 | 9 | Health report sharing (PDF) | Live | `health.records.export` | |
 | 10 | Find a vet | Live (backend step pending) | `findvet.search`, `findvet.admin` | `vet_*` tables, 2 Edge Functions |
-| 11 | Community: feed | Live | `community.feed.view/post/edit` | `community_posts`, `_likes`, `_comments`, `_reports`, bucket `community-photos` |
-| 12 | Community: chat | Live | `community.chat.view/send` | `chat_channels`, `chat_messages` (realtime) |
+| 11 | Community: feed | Live (kinds, edits, helpful answers: migration 0022) | `community.feed.view/post/edit` | `community_posts`, `_likes`, `_comments`, `_reports`, view `community_feed`, bucket `community-photos` |
+| 12b | Community: members, activity, muting | Live (migration 0022) | community view capabilities | `profiles.bio/city`, views `community_members`, `community_activity`; muting and "seen" on the phone |
+| 12 | Community: chat | Live | `community.chat.view/send` | `chat_channels`, `chat_messages`, `chat_message_reactions` (realtime), `chat_reads`, view `chat_room_summaries` |
+| 12a | Community: safety and moderation | Live (migration 0021) | `community.moderate` | `user_blocks`, `community_comment_reports`, `chat_message_reports`, `community_private.moderation_log` |
 | 13 | Community: guides | Live | `community.guides.view` | bundled in the app |
 | 14 | Store: deals | Live | `store.deals.view/share/edit` | `store_deals`, `store_favourites`, `store_reports` |
 | 15 | My basket | Live | `basket.view/edit` | `basket_items`, `basket_purchase_operations` |
@@ -271,24 +273,56 @@ Tests: `test/findvet/*` (4 files), `supabase/functions/_tests/*` (96 Node/Deno t
 
 ## 11. Community: feed
 
-* **Feed**: cards newest first (50 loaded), pull to refresh, avatar from the author's initial, name (or "Pet lover"), "with {pet}", relative time, text, optional photo, like heart with count, comment bubble with count. Menu: *Delete* on own posts, *Report* on others'.
-* **New post** (full screen): "Everyone in the community can see this"; text up to 2,000 characters, autofocus, keeps the typed direction; *About* chips tag one of the owner's pets by name only; one optional photo (gallery or camera, downscaled to 1,600 px, 16:9 preview, *Remove photo*); *Post* enabled once there is text; leaving asks *Discard this post?*
+* **Feed**: cards newest first, 30 at a time (more load near the end of the list), pull to refresh. Each card: avatar (tap → the member's page) and name (or "Pet lover"), "with {pet}", relative time, "Edited" when the author changed the text, a kind tag (Question, Tip, Recommendation, Lost & found; moments carry none) and "Answered" on a question with a helpful answer, text, optional photo (double tap on the photo likes), like heart with count, comment bubble with count.
+* **Above the posts**: the Dogs / Cats / Everything chips shared with Chat and Guides ("Matched to Kelly. Tap Everything to see all posts."; posts for everyone show under every animal), kind chips (All posts, Moment, Question, Tip, Recommendation, Lost & found) and a search field (words anywhere in the text, on the keyboard's search key; clear button). A narrowed feed with nothing to show says "No posts found".
+* **Menu** (⋯): *Edit* and *Delete* on one's own posts (with `community.feed.edit`), *Share* on every post (the phone's share sheet: "{name} on PetLoop: {text}"), *Report* (with `community.feed.post`) and *Block {name}* on others'.
+* **New post** (full screen): "Everyone in the community can see this"; "What kind of post?" chips with a hint per kind (a question: "What would you like to ask other owners?"; lost and found: "Describe the animal, where and when, and how to reach you"); text up to 2,000 characters, autofocus, keeps the typed direction; *About* chips tag one of the owner's pets by name only, and the pet's animal decides under which chip the post shows; one optional photo (gallery or camera, downscaled to 1,600 px, 16:9 preview, *Remove photo*); *Post* enabled once there is text; leaving asks *Discard this post?* The community rules come first, once.
+* **Edit post**: the same screen titled "Edit post", text and kind only, *Save* once something changed; "Your post was updated".
 * **Likes**: optimistic, serialised per post, one per member (primary key), rollback with a snackbar on failure.
-* **Post detail**: the card, *Comments*, the advice notice, comments oldest first (up to 500), comment field up to 1,000 characters. No UI yet to edit or delete comments or posts.
-* **Report**: reasons Spam or advertising / Unkind or abusive / Inappropriate or upsetting / Something else; the post is hidden for the reporter at once ("We hide the post for you right away and review it."); review happens in the Supabase dashboard.
+* **Post detail**: the card, *Comments*, the advice notice, comments oldest first (up to 500), comment field up to 1,000 characters. Under a question, its author can open ⋯ on someone's comment and *Mark as the helpful answer* (or take it back); the helpful answer moves to the top in a green frame tagged "Helpful answer". ⋯ on others' comments also reports or blocks.
+* **Report**: reasons Spam or advertising / Unkind or abusive / Inappropriate or upsetting / Something else; the post is hidden for the reporter at once; three reports hide it for everyone until a moderator decides (see 12a).
 * **Delete own post**: "Its comments and likes go with it. This cannot be undone."; the photo is queued for clean-up.
-* **Visibility**: all signed-in members see all posts, comments, names and avatars; pets stay private (only a typed name).
+* **Visibility**: signed-in members see posts, comments, names and avatars, except what they reported, what three reports hid and the content of members they blocked; pets stay private (only a typed name).
 
-Tests: `test/community/*` (8 files).
+Tests: `test/community/*` (11 files), including `community_feed_members_test.dart`; `supabase/tests/community_feed_profiles_test.sql`.
 
 ---
 
 ## 12. Community: chat
 
-* **Rooms**: scope chips Dogs / Cats / Everything (starts on the selected pet's species, resets when the pet changes); 9 seeded rooms: general, puppies, training, seniors, health ("Ask other owners. For anything urgent, call your vet"), kittens, cat litter, cat behaviour, senior cats.
-* **Conversation**: realtime (newest 200), day headings Today / Yesterday / date, own messages yellow at the end side, others white with the author name, time on each bubble, mirrored in RTL; send bar (≤ 1,000 characters) only with `community.chat.send`.
-* **Advice notice** pinned at the top of every room: "Members share personal experience, not professional advice. Contact a professional" → opens the emergency sheet.
-* No delete, edit, report, block or mute for messages yet (deletion is allowed by the database).
+* **Rooms**: scope chips Dogs / Cats / Everything (starts on the selected pet's species, resets when the pet changes); 9 seeded rooms: general, puppies, training, seniors, health ("Ask other owners. For anything urgent, call your vet"), kittens, cat litter, cat behaviour, senior cats. Each card shows the latest message ("Maya: …", "You: …", "Photo" for a photo), its time (today: HH:mm, then Yesterday / date) and an unread badge (coral, "99+" cap); a room without messages shows its description. The liveliest rooms come first, then the rest in their seeded order. Pull to refresh.
+* **Unread**: `chat_reads` holds when each member last read each room (`mark_chat_read()` sets it with the server clock); `chat_room_summaries` counts messages from others since then (a room never opened counts the last 3 days; at most 100 are counted). Opening a room, and every new message while it is open, marks it read.
+* **Conversation**: realtime (newest 200; scrolling up loads 50 older at a time down to "This is the start of the conversation"). Messages by one person within 5 minutes form a run: name and avatar at its start, time at its end, bubbles close together. Own messages yellow at the end side, others white at the start side, mirrored in RTL. While reading older messages a coral button leads back to the latest and counts what arrived ("2 new messages").
+* **Long-press a message**: six reactions (👍 ❤️ 😂 😮 😢 🐾) as a row, *Reply*, *Copy*, *Delete* (own; "It disappears for everyone in the room."), *Report* (others'; needs `community.chat.send`), *Block {name}* (others'). Reactions show as chips under the bubble with counts; tapping a chip adds or takes back the reader's.
+* **Replies** quote the answered message (name + 2 lines, or "Photo"); a quoted message that is gone or hidden reads "The original message is not available".
+* **Photos**: the add-photo button beside the field (gallery or camera, same picker as posts), a thumbnail with *Remove photo* above the field, a photo alone may be sent; in the bubble up to 240 px wide, tap for a full-screen viewer with pinch to zoom.
+* **Sending** is optimistic: the message shows at once ("Sending…"), and on failure stays with a coral outline and "Not sent. Tap to try again." plus a snackbar with the reason; tapping offers *Try again* or *Delete*.
+* **People**: tapping an avatar or a name opens the member's page (see 12b); a room can be muted from its info sheet.
+* **Advice notice** at the top of every room: "Members share personal experience, not professional advice. Contact a professional" → the emergency sheet. It can be hidden per room with its close button (remembered on the phone), except in *Health questions*; the room's info sheet (ⓘ in the header) always shows it, with the room description and the community rules.
+* **Limits**: 1,000 characters per message; the database refuses more than 15 messages a minute from one member ("That was quick! Please wait a minute before sending more.").
+
+Tests: `test/community/community_chat_safety_test.dart` and the chat groups of the other community test files; `supabase/tests/community_chat_safety_test.sql`.
+
+---
+
+## 12a. Community: safety and moderation
+
+* **Community rules** (5): be kind; no selling animals, ads or spam; share experience, not diagnoses; keep private details private; report what breaks the rules (three reports hide something until a moderator looks). Shown once per member and phone, before the first post, comment or chat message, with *Agree and continue*; closing the sheet sends nothing. Always readable from *Community safety* and from a room's info sheet.
+* **Community safety** page (shield button in the Community header): "Blocking and reporting are private: nobody is told who did it.", the rules, *Blocked members* with *Unblock*, and for moderators *Review reports* with the waiting count.
+* **Blocking** from a post's menu, a comment's ⋯ button or a message's long-press: "Their posts, comments and messages will no longer appear for you. Nobody is told." Row level security hides the blocked member's posts, comments and messages (and the counts and room previews built from them); the screens also filter at once.
+* **Reporting**: posts (as before), comments (⋯ → *Report*, needs `community.feed.post`) and messages (needs `community.chat.send`), with the same four reasons. What a member reported disappears for them at once.
+* **Hidden by reports**: three reports since the last moderator decision hide a post, comment or message from everyone except its author and moderators (`hidden_at`).
+* **Moderators** hold the capability `community.moderate` (not in the Standard owners group; granted per person in the permissions screen; permission administrators got it with 0021). *Review reports* lists every reported item newest report first: kind, *Hidden* tag, author, time, room, text, photo, report count and reasons; *Keep* shows it again and starts a fresh count, *Remove* deletes it after "Remove it for everyone?" (its photo is queued for clean-up). Decisions are logged in `community_private.moderation_log`.
+* **Rate limits** (database): 6 posts per 10 minutes, 20 comments per 5 minutes, 15 messages per minute.
+
+---
+
+## 12b. Community: members, activity and muting
+
+* **Member page** (tap an avatar or a name in the feed, a comment or a chat room): avatar, name, city · number of posts, "Member since {month year}", the member's public line, their latest 50 posts (opening one keeps the page below it), and *Block {name}*; for a blocked member "You blocked this member." with *Unblock* and no posts.
+* **My page**: *Edit profile* opens "About me" (up to 160 characters) and "City" (up to 40, optional) with "Other members see this. Leave anything you prefer to keep private out."; "Your profile was updated".
+* **Activity** (bell in the Community header, with a yellow dot while something new arrived since the page was last opened on this phone): "{name} commented on your post", "{name} liked your post", "{name} answered your message", with the words and the time; tapping opens the post or the room above the Activity page. Blocked members' doings are left out. In-app only: no push notifications yet.
+* **Muting** a room in its info sheet (ⓘ → *Mute this room*): the room shows a muted bell instead of an unread count; kept on the phone.
 
 ---
 

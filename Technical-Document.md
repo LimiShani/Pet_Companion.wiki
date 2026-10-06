@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Document** | Architecture, code organisation, backend, access control, build, release and testing |
-| **Source state** | `main` at commit `231246c`, 6 October 2026; 462 Dart files, about 89,000 lines under `lib/`; 19 SQL migrations; 3 Edge Functions |
+| **Source state** | `main` at commit `a3cb239`, 7 October 2026; 474 Dart files, about 97,000 lines under `lib/`; 22 SQL migrations; 3 Edge Functions |
 | **Companion pages** | [[Design-Document]] · [[Feature-Breakdown]] · [[Legal-Document]] |
 | **In-repo references** | `AGENTS.md` (team contract), `docs/modular_architecture.md`, `docs/feature_access_operations.md`, `docs/find_a_vet.md`, `docs/IOS.md`, `docs/code_review_2026-10-05.md`, `docs/implementation_validation_2026-10-05.md`, `lib/l10n/GLOSSARY.md` |
 
@@ -157,7 +157,7 @@ Enforcement points: router redirects; hidden tabs, cards, menu entries and actio
 
 ### 3.8 Localisation pipeline
 
-* One ARB pair per module (app, pets, care, health, community, store, budget, firstdays, findvet, notifications), 1,750 keys in total, every key translated to Hebrew.
+* One ARB pair per module (app, pets, care, health, community, store, budget, firstdays, findvet, notifications), about 1,885 keys in total, every key translated to Hebrew.
 * `dart run tool/gen_l10n.dart [module]` runs `flutter gen-l10n` per module with `--no-nullable-getter`, writes `<folder>/gen`, rewrites invisible bidi marks as `\uXXXX` escapes, and reports untranslated keys (`--strict` fails on any). **There must be no root `l10n.yaml`.**
 * Access in widgets: `context.l10n`, `context.healthL10n`, …; outside widgets: `ref.watch(healthL10nProvider)`.
 * `AppFormat.of(context)` for dates (`dd.MM.yy`), times (`HH:mm`), money (`simpleCurrency`, isolated), numbers; `ltr()` / `isolate()` / `directionOfText()` from `l10n/bidi.dart`.
@@ -201,6 +201,9 @@ Applied in order through the Supabase SQL editor by the owner (contributors neve
 | 0017 | administration_history | actor email snapshot, directory actions mirrored into `access_audit`, append-only triggers, `access_admin_history` cursor API |
 | 0018 | account_deletion_cleanup | clean-up jobs outlive the deleted account |
 | 0019 | findvet_service_reads | the service role reads the vet views unfiltered so "public search off" no longer empties signed-in searches |
+| 0020 | permission_checks_once | every `can_use(...)` in a policy or vet view wrapped in a scalar sub-select, so it runs once per statement (an InitPlan) instead of once per row |
+| 0021 | community_chat_safety | schema `community_private`; capability `community.moderate`; `chat_messages.reply_to/photo_path/hidden_at/moderated_at` (a message may be a photo alone); `chat_message_reactions` (realtime, room filled by trigger), `chat_reads` + `mark_chat_read()`, view `chat_room_summaries`; `user_blocks`, `community_comment_reports`, `chat_message_reports`; restrictive `community_safety_read` policies on posts, comments and messages (blocked members, own reports, hidden content); hide-after-3-reports triggers; rate-limit triggers; `community_moderation_queue()` / `community_moderate()` with a moderation log; chat photos in `community-photos` (storage policies, orphan check and delete trigger extended) |
+| 0022 | community_feed_profiles | `community_posts.kind` (moment, question, tip, recommendation, lost_found), `.audience`, `.edited_at`, `.helpful_comment_id` with a guard trigger (only text, kind, animal and helpful answer may change; a changed text is stamped; the helpful answer must be a comment under that question); `community_feed` view extended; `profiles.bio` (≤ 160) and `.city` (≤ 40); views `community_members` (public profile with post count) and `community_activity` (comments, likes and chat answers addressed to the caller) |
 
 ### 4.2 Authorisation model on the server
 
@@ -219,7 +222,7 @@ Allowed access is **ownership AND capability**, never either:
 |---|---|---|---|
 | `pet-photos` | private, 5 MB, JPEG/PNG/WebP | owner folder | owner folder + `pets.edit` |
 | `pet-documents` | private, 5 MB, + PDF | owner folder + `health.records.view` | owner folder + `health.records.edit` |
-| `community-photos` | private, 5 MB | any member + `community.feed.view` | owner folder + `community.feed.post`; delete needs `community.feed.edit` |
+| `community-photos` | private, 5 MB | any member + `community.feed.view` or `community.chat.view` | owner folder + `community.feed.post` or `community.chat.send` (post and chat photos); delete needs `community.feed.edit` |
 
 Signed-URL lifetimes: pet photos 24 h, community photos 6 h, documents 10 minutes. Paths always start with the owner's user id, which the policies check.
 
@@ -237,7 +240,7 @@ Shared code lives in `_shared/` (regions, ranking, matching, evidence, quota, va
 
 ### 4.5 Realtime
 
-Only `chat_messages` is in the `supabase_realtime` publication. The app streams the newest 200 messages of a channel by primary key.
+`chat_messages` and `chat_message_reactions` are in the `supabase_realtime` publication. A room streams its newest 200 messages and its reactions (filtered by `channel_id`) and combines them; older messages are fetched in pages of 50. Realtime applies the select policies, so blocked members' and hidden messages never arrive.
 
 ### 4.6 Seeds and scheduled jobs
 
@@ -291,7 +294,7 @@ deno task check && deno task test
 
 ### 5.5 Release checklist (from the operations docs)
 
-1. Apply migrations through 0019 in order; take a backup first.
+1. Apply migrations through 0022 in order; take a backup first.
 2. Run `access_admin_bootstrap.sql` for the administrator account.
 3. Redeploy `find-vet`; deploy `storage-cleanup` with a strong `PETLOOP_CLEANUP_SECRET` and schedule it; set the Google key and caps; schedule the weekly directory job.
 4. Add `petloop://auth/reset-password` to the auth redirect allowlist and test a real recovery email on a device.
@@ -307,9 +310,9 @@ Free-plan notes: projects pause after 7 days without activity (restore from the 
 
 | Layer | What | How |
 |---|---|---|
-| Flutter | 86 test files, about 1,090 cases (last full run 1,257 passed) | `test/helpers.dart`: `pumpApp` builds the real app in a fresh `ProviderScope` with zero-latency fakes and a fixed clock; `signInAsDemo`; `testWidgetsInBothLanguages` runs each case in English and Hebrew; `GoogleFonts.config.allowRuntimeFetching = false`; no network, no real backend. One test uses an `http` MockClient against a Supabase repository. |
+| Flutter | 90 test files (last full run 1,311 passed; the one known failure, a health reminder test, fails the same way on `main` before the community work) | `test/helpers.dart`: `pumpApp` builds the real app in a fresh `ProviderScope` with zero-latency fakes and a fixed clock; `signInAsDemo`; `testWidgetsInBothLanguages` runs each case in English and Hebrew; `GoogleFonts.config.allowRuntimeFetching = false`; no network, no real backend. One test uses an `http` MockClient against a Supabase repository. |
 | Edge Functions | 10 files, 96 tests | `node:test` / `deno test` with fakes and a fictional "ZZ" region; no network |
-| Database | 8 SQL files | `tool/test_database.ps1`: disposable `postgres:17-alpine` container with a fixture faking `auth.users`, `auth.uid()` and the storage schema; applies all migrations; asserts precedence, write-requires-read, Care without Health, domain spoofing blocked, idempotent purchase, atomic tasks, cleanup after revocation, minimal pet context, cross-owner denial, public search toggle (anon, member, service role), signup roles, account deletion, append-only history, history after restart |
+| Database | 11 SQL files | `tool/test_database.ps1`: disposable `postgres:17-alpine` container with a fixture faking `auth.users`, `auth.uid()` and the storage schema; applies all migrations; asserts precedence, write-requires-read, Care without Health, domain spoofing blocked, idempotent purchase, atomic tasks, cleanup after revocation, minimal pet context, cross-owner denial, public search toggle (anon, member, service role), signup roles, account deletion, append-only history, history after restart, chat replies/photos/reactions/unread, blocking, reports and hiding by reports, moderation keep/remove, rate limit, post kinds and animals, edits and the helpful answer, member profiles and activity |
 
 Rules that have bitten the team (from `AGENTS.md`): the widget-test font is square and wide, so text must never have a fixed width or height; Riverpod 3 has no `StateProvider` and `Override` is not exported; remote images in tests must be bundled assets or placeholders; dates are formatted with `intl`.
 
@@ -333,7 +336,7 @@ Rules that have bitten the team (from `AGENTS.md`): the widget-test font is squa
 * **Adding a feature**: create `features/<area>/module.dart`, `services/<area>/`, one additive migration, `test/<area>/`; register in `configure_features.py`; add capabilities to `packages/petloop_access` and to `feature_catalog` / `access_capabilities` with restrictive policies.
 * **Adding a country to Find a vet**: a server region module in `_shared/regions/`, an app `VetRegion` with localities, and review of phone, evidence and closure rules (`docs/find_a_vet.md`, "Adding a country").
 * **Changing access for shipped features** needs no app release: Feature access → Features / Groups / Users.
-* **Reviewing community reports and store "expired" reports**: Supabase dashboard, tables `community_reports` and `store_reports` (no admin UI yet).
+* **Reviewing community reports**: in the app, Community → shield → *Review reports*, for accounts holding `community.moderate` (grant it per person under Feature access → Users). Decisions are logged in `community_private.moderation_log`. Store "expired" reports: Supabase dashboard, table `store_reports`.
 * **Backups**: Supabase dashboard; take one before every migration.
 
 ---
@@ -346,7 +349,7 @@ Rules that have bitten the team (from `AGENTS.md`): the widget-test font is squa
 4. Localise the iOS permission strings; obtain signing for TestFlight.
 5. Move the remaining hard-coded EN/HE strings (reset password, access admin, gate, bought-again retry note) into ARB.
 6. Hero pills: use the shared age wording, translate "Mixed", respect gram-weighed species.
-7. Community moderation tooling (admin view of reports, block/mute, comment and message deletion UI).
+7. Community: push notifications for replies and activity (needs Firebase Cloud Messaging and an Edge Function); private messages and local rooms await the owner's decision.
 8. Multi-currency handling in Budget (non-ILS entries are currently excluded).
 9. Package extraction per `docs/modular_architecture.md` once the module registry has settled.
 10. Remove the committed `tool/__pycache__` and the personal email from the bootstrap seed and test fixture.

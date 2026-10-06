@@ -4,7 +4,7 @@
 |---|---|
 | **Product** | PetLoop (repository name `pet_companion`) |
 | **Document** | Design Document: product intent, information architecture, visual identity, interaction and content rules |
-| **Source state** | `main` at commit `231246c`, 6 October 2026 (153 commits since the first scaffold on 29 September 2026) |
+| **Source state** | `main` at commit `a3cb239`, 7 October 2026 (168 commits since the first scaffold on 29 September 2026) |
 | **Companion pages** | [[Technical-Document]] · [[Feature-Breakdown]] · [[Legal-Document]] |
 
 This page describes *why* PetLoop looks and behaves the way it does. The exact behaviour of every screen is catalogued in the [[Feature-Breakdown]]; the code and backend are described in the [[Technical-Document]].
@@ -145,7 +145,7 @@ The **Emergency** pill is always on Home and in Health. One tap opens the sheet:
 
 ### 3.6 Community, Store, Budget
 
-* **Community**: Feed (post with one photo, like, comment, report, delete own), Chat (realtime rooms scoped Dogs / Cats / Everything), Guides (18 bundled guides with an *About this guide* card stating "Not reviewed by a veterinarian").
+* **Community**: Feed (post with one photo, like, comment, report, delete own), Chat (realtime rooms scoped Dogs / Cats / Everything; the room list shows the latest message and an unread badge; a conversation groups each person's messages with an avatar, answers quote the message they answer, long-press reacts, answers, copies, deletes one's own, reports or blocks; photos; a message shows at once and says when it failed), Guides (18 bundled guides with an *About this guide* card stating "Not reviewed by a veterinarian"). The feed filters by animal, kind of post (Moment, Question, Tip, Recommendation, Lost & found) and words, loads as it scrolls, and lets authors edit posts and mark the helpful answer to a question. Avatars and names open a member page with a short public line and city. A bell with a dot opens *Activity* (comments, likes, answers); a shield opens *Community safety*: the rules, blocked members and, for moderators, the review of reports.
 * **Store**: member-shared and curated deals with discount badge, unit price and final price; *Share a deal* form; saved deals; *Open offer* leaves the app. Nothing is bought in PetLoop.
 * **My basket**: the products bought again and again, a "left" bar, run-out date from the feeding rate, *Bought again* which also records the expense, and deals links by category.
 * **Budget**: month switcher, spent vs last month, 12-month average, bars by category, the expense list with *manual / from the basket / from Health* tags.
@@ -334,7 +334,7 @@ Found during this documentation pass; none blocks use, all are worth a ticket.
 |---|---|
 | Home hero | Age shows a decimal ("13.6") rather than the "about 13 years" wording used elsewhere; breed shows the raw stored "Mixed" untranslated; weight is always "kg" even for gram-weighed species. |
 | Strings | Reset password, Feature access (admin, audit, gate, menu entry), Access unavailable, and the Bought-again retry note are hard-coded EN/HE ternaries instead of ARB keys. |
-| Community | No in-app community guidelines page; no UI to edit or delete comments and chat messages (allowed by the database); no block or mute; reports hide a post only for the reporter and are reviewed in the Supabase dashboard. |
+| Community | No UI to edit or delete comments; one photo per post; no push notifications (the Activity page is in-app only). Private messages and local rooms are not planned until the owner decides. |
 | Store | The form requires the deal price to be strictly below the old price, while the database allows equality. |
 | Budget | Only shekel entries are counted; a non-ILS record is silently excluded. |
 | Find a vet | Three review kinds lack labels in the app and show raw names; docs mention an "emergency numbers" field the region module does not have. |

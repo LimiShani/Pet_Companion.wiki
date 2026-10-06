@@ -18,7 +18,7 @@ Repository: [LimiShani/Pet_Companion](https://github.com/LimiShani/Pet_Companion
 | | |
 |---|---|
 | First commit | 29 September 2026 |
-| Code | 462 Dart files, about 89,000 lines; 19 SQL migrations; 3 Deno Edge Functions |
+| Code | 474 Dart files, about 97,000 lines; 22 SQL migrations; 3 Deno Edge Functions |
 | Tests | 86 Flutter test files (last full run 1,257 passed), 96 Edge Function tests, 8 SQL test files; all run in CI |
 | Languages | English, Hebrew; 1,750 string keys, fully translated |
 | Features | 22 areas live; see the [[Feature-Breakdown]] overview table |
