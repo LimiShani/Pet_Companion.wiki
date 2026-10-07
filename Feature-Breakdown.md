@@ -23,6 +23,7 @@ Status legend: **Live** = implemented, tested and merged to `main`. **Live (back
 | 9 | Health report sharing (PDF) | Live | `health.records.export` | |
 | 10 | Find a vet | Live (backend step pending) | `findvet.search`, `findvet.admin` | `vet_*` tables, 2 Edge Functions |
 | 11 | Community: feed | Live (kinds, edits, helpful answers: migration 0022) | `community.feed.view/post/edit` | `community_posts`, `_likes`, `_comments`, `_reports`, view `community_feed`, bucket `community-photos` |
+| 12c | Community push notifications | Built (migration 0023; needs the owner's Firebase setup) | community view capabilities | `push_devices`, `push_preferences`, `push_outbox`, Edge Function `community-push` |
 | 12b | Community: members, activity, muting | Live (migration 0022) | community view capabilities | `profiles.bio/city`, views `community_members`, `community_activity`; muting and "seen" on the phone |
 | 12 | Community: chat | Live | `community.chat.view/send` | `chat_channels`, `chat_messages`, `chat_message_reactions` (realtime), `chat_reads`, view `chat_room_summaries` |
 | 12a | Community: safety and moderation | Live (migration 0021) | `community.moderate` | `user_blocks`, `community_comment_reports`, `chat_message_reports`, `community_private.moderation_log` |
@@ -321,8 +322,21 @@ Tests: `test/community/community_chat_safety_test.dart` and the chat groups of t
 
 * **Member page** (tap an avatar or a name in the feed, a comment or a chat room): avatar, name, city · number of posts, "Member since {month year}", the member's public line, their latest 50 posts (opening one keeps the page below it), and *Block {name}*; for a blocked member "You blocked this member." with *Unblock* and no posts.
 * **My page**: *Edit profile* opens "About me" (up to 160 characters) and "City" (up to 40, optional) with "Other members see this. Leave anything you prefer to keep private out."; "Your profile was updated".
-* **Activity** (bell in the Community header, with a yellow dot while something new arrived since the page was last opened on this phone): "{name} commented on your post", "{name} liked your post", "{name} answered your message", with the words and the time; tapping opens the post or the room above the Activity page. Blocked members' doings are left out. In-app only: no push notifications yet.
+* **Activity** (bell in the Community header, with a yellow dot while something new arrived since the page was last opened on this phone): "{name} commented on your post", "{name} liked your post", "{name} answered your message", with the words and the time; tapping opens the post or the room above the Activity page. Blocked members' doings are left out. The same events can also arrive as push notifications (12c).
 * **Muting** a room in its info sheet (ⓘ → *Mute this room*): the room shows a muted bell instead of an unread count; kept on the phone.
+
+---
+
+## 12c. Community push notifications
+
+* **What arrives** on the member's phones, even with PetLoop closed: "{name} commented on your post", "{name} answered your message" (on by default) and "{name} liked your post" (off by default; at most one an hour per post), with up to 140 characters of the comment or message ("Photo" for a photo answer), in the language the phone's app shows. A newer notification about the same post or room replaces the older one.
+* **Never**: about one's own doings, from a member one blocked, for a kind one switched off, without access to the feature, or while the app is open (then the Activity bell and the room list refresh instead).
+* **Tapping** opens the post (fetched first if the feed has not loaded it) or the chat room; a notification that started the app opens its target once signed in.
+* **Settings → Notifications** gets a *Community* card (only when push is available): *Answers to my chat messages*, *Comments on my posts*, *Likes on my posts* ("At most one a post every hour."), and "Sent to this phone even when PetLoop is closed. Members you blocked never notify you." Saved on the server; a switch goes back if saving fails.
+* **Phones**: registered after sign-in, again on a new token or language; removed before sign-out; a session that ended elsewhere forgets its token so the server drops it. Android only for now (iPhone needs an Apple developer account and an APNs key).
+* **Setup** (owner): Firebase project on `petloop-510512`, the Android app's four values in `env.json`, the service account key and a job secret as function secrets, migration 0023, deploy `community-push`, run `supabase/scheduling/community_push.sql` (`docs/push_notifications.md`).
+
+Tests: `test/notifications/push_test.dart`, `supabase/functions/_tests/push.test.ts`, `supabase/tests/community_push_test.sql`.
 
 ---
 

@@ -334,7 +334,7 @@ Found during this documentation pass; none blocks use, all are worth a ticket.
 |---|---|
 | Home hero | Age shows a decimal ("13.6") rather than the "about 13 years" wording used elsewhere; breed shows the raw stored "Mixed" untranslated; weight is always "kg" even for gram-weighed species. |
 | Strings | Reset password, Feature access (admin, audit, gate, menu entry), Access unavailable, and the Bought-again retry note are hard-coded EN/HE ternaries instead of ARB keys. |
-| Community | No UI to edit or delete comments; one photo per post; no push notifications (the Activity page is in-app only). Private messages and local rooms are not planned until the owner decides. |
+| Community | No UI to edit or delete comments; one photo per post; push notifications are Android only and wait for the owner's Firebase setup. Private messages and local rooms are not planned until the owner decides. |
 | Store | The form requires the deal price to be strictly below the old price, while the database allows equality. |
 | Budget | Only shekel entries are counted; a non-ILS record is silently excluded. |
 | Find a vet | Three review kinds lack labels in the app and show raw names; docs mention an "emergency numbers" field the region module does not have. |

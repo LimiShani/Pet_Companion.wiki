@@ -203,6 +203,7 @@ Applied in order through the Supabase SQL editor by the owner (contributors neve
 | 0019 | findvet_service_reads | the service role reads the vet views unfiltered so "public search off" no longer empties signed-in searches |
 | 0020 | permission_checks_once | every `can_use(...)` in a policy or vet view wrapped in a scalar sub-select, so it runs once per statement (an InitPlan) instead of once per row |
 | 0021 | community_chat_safety | schema `community_private`; capability `community.moderate`; `chat_messages.reply_to/photo_path/hidden_at/moderated_at` (a message may be a photo alone); `chat_message_reactions` (realtime, room filled by trigger), `chat_reads` + `mark_chat_read()`, view `chat_room_summaries`; `user_blocks`, `community_comment_reports`, `chat_message_reports`; restrictive `community_safety_read` policies on posts, comments and messages (blocked members, own reports, hidden content); hide-after-3-reports triggers; rate-limit triggers; `community_moderation_queue()` / `community_moderate()` with a moderation log; chat photos in `community-photos` (storage policies, orphan check and delete trigger extended) |
+| 0023 | community_push | `push_devices` (FCM token per account, platform, language; `register_push_device()` moves a token to the signed-in account, `unregister_push_device()`), `push_preferences` (replies and comments on, likes off), `push_outbox` (service role only) filled by `push_on_insert` triggers on comments, likes and chat answers through `community_private.enqueue_push` (own doings, blocks, preferences, access, phones, one like per post an hour), `poke_push()` (pg_net call to the function when Vault holds `push_project_url` and `push_job_secret`; never fails the write), `push_claim()` / `push_finish()` for the function (service role only) |
 | 0022 | community_feed_profiles | `community_posts.kind` (moment, question, tip, recommendation, lost_found), `.audience`, `.edited_at`, `.helpful_comment_id` with a guard trigger (only text, kind, animal and helpful answer may change; a changed text is stamped; the helpful answer must be a comment under that question); `community_feed` view extended; `profiles.bio` (≤ 160) and `.city` (≤ 40); views `community_members` (public profile with post count) and `community_activity` (comments, likes and chat answers addressed to the caller) |
 
 ### 4.2 Authorisation model on the server
@@ -235,6 +236,7 @@ Signed-URL lifetimes: pet photos 24 h, community photos 6 h, documents 10 minute
 | `find-vet` | app POST, `verify_jwt=false`, CORS `*` | `GOOGLE_PLACES_API_KEY` (optional), `VET_DAILY_PROVIDER_CAP` (30), `VET_DAILY_GEOCODE_CAP` (300), `VET_QUOTA_SALT` | search / geocode / regions; caller authorisation; per-client rate limit 30 per 10 min (SHA-256 of day, salt and IP; IP never stored); curated directory + Google Places Nearby Search (`veterinary_care`, ≤ 20, by distance, ≤ 50 km) + Geocoding (`country:IL`); ranking tiers; heuristic matching; notices; `Cache-Control: no-store`; no logging of coordinates, queries or IPs |
 | `vet-directory-weekly` | pg_cron `0 0 * * 1` via pg_net, header `x-job-secret` from Vault | `VET_JOB_SECRET` | re-checks each facility's own website (robots.txt, same host, 10 s, 2 MB), re-stamps or downgrades claims, opens review items, one run per ISO week |
 | `storage-cleanup` | server-owned scheduler POST, `Authorization: Bearer` | `PETLOOP_CLEANUP_SECRET` | deletes orphaned files from the queue |
+| `community-push` | trigger poke via pg_net and pg_cron `*/5 * * * *`, header `x-job-secret` (constant-time) | `PUSH_JOB_SECRET`, `FCM_SERVICE_ACCOUNT` | claims queued rows, signs an RS256 service-account JWT for `firebase.messaging`, sends FCM HTTP v1 messages (channel `community`, tag = target, data `target`/`kind`) in each phone's language, closes the rows and forgets tokens FCM reports unregistered; failed rows reopen after two minutes, five attempts; logs no tokens, names or texts |
 
 Shared code lives in `_shared/` (regions, ranking, matching, evidence, quota, validation, http, store, providers/google, providers/none). Regions are modules (`regions/il.ts`: bounds, ladders, phone rules, evidence and closure words, time zone); the app has a matching `VetRegion` with 61 bundled localities. `deno task check | test | lint | fmt` cover the functions; the tests also run under `node --test`.
 
@@ -294,7 +296,7 @@ deno task check && deno task test
 
 ### 5.5 Release checklist (from the operations docs)
 
-1. Apply migrations through 0022 in order; take a backup first.
+1. Apply migrations through 0023 in order; take a backup first.
 2. Run `access_admin_bootstrap.sql` for the administrator account.
 3. Redeploy `find-vet`; deploy `storage-cleanup` with a strong `PETLOOP_CLEANUP_SECRET` and schedule it; set the Google key and caps; schedule the weekly directory job.
 4. Add `petloop://auth/reset-password` to the auth redirect allowlist and test a real recovery email on a device.
@@ -311,8 +313,8 @@ Free-plan notes: projects pause after 7 days without activity (restore from the 
 | Layer | What | How |
 |---|---|---|
 | Flutter | 90 test files (last full run 1,311 passed; the one known failure, a health reminder test, fails the same way on `main` before the community work) | `test/helpers.dart`: `pumpApp` builds the real app in a fresh `ProviderScope` with zero-latency fakes and a fixed clock; `signInAsDemo`; `testWidgetsInBothLanguages` runs each case in English and Hebrew; `GoogleFonts.config.allowRuntimeFetching = false`; no network, no real backend. One test uses an `http` MockClient against a Supabase repository. |
-| Edge Functions | 10 files, 96 tests | `node:test` / `deno test` with fakes and a fictional "ZZ" region; no network |
-| Database | 11 SQL files | `tool/test_database.ps1`: disposable `postgres:17-alpine` container with a fixture faking `auth.users`, `auth.uid()` and the storage schema; applies all migrations; asserts precedence, write-requires-read, Care without Health, domain spoofing blocked, idempotent purchase, atomic tasks, cleanup after revocation, minimal pet context, cross-owner denial, public search toggle (anon, member, service role), signup roles, account deletion, append-only history, history after restart, chat replies/photos/reactions/unread, blocking, reports and hiding by reports, moderation keep/remove, rate limit, post kinds and animals, edits and the helpful answer, member profiles and activity |
+| Edge Functions | 11 files, 105 tests | `node:test` / `deno test` with fakes and a fictional "ZZ" region; no network |
+| Database | 12 SQL files | `tool/test_database.ps1`: disposable `postgres:17-alpine` container with a fixture faking `auth.users`, `auth.uid()` and the storage schema; applies all migrations; asserts precedence, write-requires-read, Care without Health, domain spoofing blocked, idempotent purchase, atomic tasks, cleanup after revocation, minimal pet context, cross-owner denial, public search toggle (anon, member, service role), signup roles, account deletion, append-only history, history after restart, chat replies/photos/reactions/unread, blocking, reports and hiding by reports, moderation keep/remove, rate limit, post kinds and animals, edits and the helpful answer, member profiles and activity, push queueing (own doings, blocks, preferences, phones, like throttling, token moves, claim/finish) |
 
 Rules that have bitten the team (from `AGENTS.md`): the widget-test font is square and wide, so text must never have a fixed width or height; Riverpod 3 has no `StateProvider` and `Override` is not exported; remote images in tests must be bundled assets or placeholders; dates are formatted with `intl`.
 
@@ -349,7 +351,7 @@ Rules that have bitten the team (from `AGENTS.md`): the widget-test font is squa
 4. Localise the iOS permission strings; obtain signing for TestFlight.
 5. Move the remaining hard-coded EN/HE strings (reset password, access admin, gate, bought-again retry note) into ARB.
 6. Hero pills: use the shared age wording, translate "Mixed", respect gram-weighed species.
-7. Community: push notifications for replies and activity (needs Firebase Cloud Messaging and an Edge Function); private messages and local rooms await the owner's decision.
+7. Community: finish the push setup (Firebase project, secrets, deploy, schedule; `docs/push_notifications.md`) and add iPhone push (APNs key); private messages and local rooms await the owner's decision.
 8. Multi-currency handling in Budget (non-ILS entries are currently excluded).
 9. Package extraction per `docs/modular_architecture.md` once the module registry has settled.
 10. Remove the committed `tool/__pycache__` and the personal email from the bootstrap seed and test fixture.

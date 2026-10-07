@@ -37,6 +37,8 @@ Licence names were read from the LICENSE files in the local pub cache.
 | url_launcher | 6.3.2 | BSD-3-Clause | |
 | geolocator | 14.0.2 | MIT | brings `play-services-location` on Android (Google Play Services terms) |
 | uuid | 4.6.0 | MIT | |
+| firebase_core | 4.15.0 | BSD-3-Clause | push notifications; brings Firebase Android SDKs (Apache-2.0, Google APIs Terms) |
+| firebase_messaging | 16.7.0 | BSD-3-Clause | push notifications |
 | google_fonts | 8.1.0 | BSD-3-Clause | **used only in tests**; no runtime font download |
 | flutter_lints (dev) | 6.0.0 | BSD-3-Clause | |
 | http (dev) | 1.6.0 | BSD-3-Clause | |
@@ -86,6 +88,7 @@ The `Design Assets/` folder is not tracked in git and carries no licence or attr
 |---|---|---|
 | Supabase (Auth, Postgres, Storage, Realtime, Edge Functions, pg_cron, Vault), free plan | the entire backend | Supabase Terms of Service and DPA; choose and record the project region (data-transfer disclosure); free-plan pause after 7 days of inactivity |
 | Google Places API (New) Nearby Search and Geocoding API | server side only, from `find-vet` | Google Maps Platform Terms: show the "Google Maps" attribution (done), do not cache content other than place IDs (done; place IDs older than 12 months should be refreshed), restrict the API key, keep within quota (daily caps of 30 and 300) |
+| Google Firebase Cloud Messaging (Spark plan) | delivers the community push notifications: the phone's token and the notification text (who, kind, up to 140 characters) pass through it | Firebase Terms and Data Processing terms; disclose Google as a processor in the Privacy Policy; the service account key stays a function secret |
 | Google Maps, Waze, WhatsApp, the phone dialler and SMS app | opened by the user through links | no data is sent by PetLoop; the user acts in the other app |
 | Deno runtime | Edge Functions | MIT |
 | GitHub Actions | CI | GitHub terms |
@@ -105,6 +108,7 @@ The `Design Assets/` folder is not tracked in git and carries no licence or attr
 | Pet health | records with clinic, product, notes, cost; documents (images, PDFs); medicines; dose log with the user's display name; observations and weights; care settings, meals and walks | Health, care and documents tables; bucket `pet-documents` | owner only |
 | Emergency and contacts | vets (name, phone, WhatsApp flag, address, hours, notes); emergency contact person (name, phone); microchip number; allergies and conditions; kit notes; lost-pet card draft (description, area, last seen, **the owner's phone number**, photo) | `vets`, `health_profiles`, `emergency_kit_items`, `lost_pet_cards` | owner only; the lost-pet card is only ever shared by the owner through the share sheet |
 | Community | posts (text, typed pet name, photo), comments, likes, chat messages (text, photo, the message answered), emoji reactions, reports with reason (posts, comments, messages) | community and chat tables; bucket `community-photos` | **all signed-in members**, except content hidden for its reporter, content of members the viewer blocked, and content hidden by three reports (then only its author and moderators); reports are visible only to the reporter, moderators and the operator |
+| Push notifications | the phone's FCM token, platform and app language per account; the member's notification choices; queued notifications (recipient, who, kind, target, up to 140 characters of the comment or message) kept a week after sending | `push_devices`, `push_preferences`, `push_outbox`; the notification text passes through Google Firebase Cloud Messaging | the user (devices, choices); the queue is server-only |
 | Community safety | members the user blocked; when the user last read each chat room; moderators' keep/remove decisions (moderator id, item, time) | `user_blocks`, `chat_reads`, `community_private.moderation_log`; whether the user agreed to the community rules and which room notes they hid are kept on the phone only | blocks and read markers: the user only (a blocked member is not told); the moderation log: the operator |
 | Store | shared deals with the sharer's name, favourites, "expired" reports | store tables | deals are visible to all members; favourites and reports to the user |
 | Budget and basket | expenses, basket items, purchase operations | `expenses`, `basket_items`, `basket_purchase_operations` | owner only |
