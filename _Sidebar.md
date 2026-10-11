@@ -5,3 +5,4 @@
 * [[Technical-Document|Technical]]
 * [[Feature-Breakdown|Features]]
 * [[Legal-Document|Legal]]
+* [[Credits|Credits]]
