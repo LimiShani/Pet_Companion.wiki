@@ -99,15 +99,15 @@ Four steps; each step is saved, so *Finish later* keeps progress.
 
 Five essentials: vet phone, allergies, conditions, age, weight. "Good to have": photo, breed, sex and neutering, microchip, emergency vet.
 
-* A compact reminder line on Home and a full card on the Health overview show the next missing item and "{n} of 5 essentials still to add"; *Not now* snoozes for 7 days.
-* A dot on the pet's pill shows while essentials are missing (ignores snooze).
+* One reminder row on Home ("Finish {name}'s profile", "{n} of 5 essentials still to add", one *Add* pill for the next missing item); tapping the row opens the checklist, whose *Remind me in a week* snoozes for 7 days. Nothing else nags: the profile shows missing values as *Add* in its rows.
+* A dot on the pet's pill (Home) and on the pet switcher chip (Health) shows while essentials are missing (ignores snooze).
 * The checklist sheet lists everything with *Add* / *Answer* rows; each opens the right form (Health for vet, allergies, conditions, microchip; a one-field sheet for age, weight, breed, sex).
 * When the last essential is answered, "{name}'s essentials are complete" is announced once.
 
 ### 2.5 Profile, My pets, archive and delete
 
-* **Profile**: 96 px avatar with camera badge, summary line ("Dog · Mixed · about 3 years"), essentials card, basics form, vet tiles, health basics card, first-days entry, *Save changes*, *Archive {name}*, *Delete {name}*. Unsaved changes are guarded; edits made elsewhere merge into untouched fields.
-* **My pets**: one row per pet with a *Complete* / "{n} essentials to add" tag, a dashed *Add a pet* row, and an *Archived* section with *Restore*.
+* **Profile** (an overview, no page-level Save): the 88 px picture as its one button (camera badge), the name and a summary line ("Dog · Mix · female, spayed"); then rows that open their own sheets and save on their own: Basics (*Name and kind*, *Age*, *Weight*, *Breed*, *Sex and neutering*), Vet and health (*Vets*, *Health profile*), More (*Documents*, *The first 30 days*). A missing value reads *Add*. *Archive {name}* and *Delete {name}* are under the header's ⋮. The Name and kind sheet guards unsaved text.
+* **My pets** (on the You page): one row per pet, a dashed *Add a pet* row, and an *Archived* section with *Restore*.
 * **Remove {name}?** offers *Archive* (suggested; disabled for the last visible pet) and *Delete for good*, which "erases {name}'s profile, picture, health records, reminders and documents". Deletion removes the database row first and files after, and never fails because of a file.
 * With no pets the router keeps the user on Welcome / Add a pet; Home hides the hero and all cards.
 
@@ -117,12 +117,11 @@ Tests: `test/pets/*` (7 files: add pet, add pet + health, essentials, profile, d
 
 ## 3. Home dashboard
 
-* **Top bar**: menu, brand (shrinks before the pill does), **Emergency** pill, account avatar. Pinned; gets a shadow once scrolled.
-* **Pet row**: pet selector pills, dashed *+*, "{n} pets".
-* **Hero**: 150 px photo ring, name, Breed / Age / Weight pills ("—" when unknown).
-* **Cards** (each from a module, each gated): profile reminder · Feeding · Activity · Health upcoming (2 items) · This month's spending · Running low · The first 30 days. Cards that have nothing to say are hidden (spending, running low, first days) or show an invitation (feeding, activity, health).
+* **Top bar**: brand (shrinks before the pill does), **Emergency** pill, account avatar (opens the You page). Pinned; gets a shadow once scrolled.
+* **Pet row**: pet pills, dashed *+*.
+* **Hero**: 150 px photo ring, name, Breed / Age / Weight pills (*Add* when unknown, opening that editor).
+* **Cards** (each from a module, each gated, one outlined pill at most): profile reminder row · Feeding (*Fed*, or *Set up*) · Activity (*Walk* / *Play*, or *Set up*) · Health upcoming (2 items, or the vet prompt) · This month's spending · Running low (*Bought again*) · The first 30 days (*Open*). Cards that have nothing to say are hidden (spending, running low, first days) or show an invitation.
 * Card loading is a silent blank; a failed card reads "Could not load. Tap to try again."
-* Drawer swipe is enabled only on Home.
 
 Tests: `test/home_screen_test.dart`, `test/home/*`.
 
@@ -158,15 +157,15 @@ Tests: `test/care/care_logic_test.dart`, `test/care/care_flow_test.dart`.
 
 ## 5. Health: records, documents, history
 
-**Screens:** Health tab (Overview · Schedule · History · Insights) · Record form · Record detail · Documents list · Photo viewer.
+**Screens:** Health tab (Overview · Schedule · Records) · Record form (common fields first, the rest under *More details*) · Record detail · Documents list · Photo viewer.
 
 * **Record kinds**: Vet visit (checkup), Vaccination, Preventive, Procedure, Medicine, Document, Note (other). Vaccination, preventive and medicine carry a product name; vaccination and preventive carry a *next due* date. Kind order depends on the species.
 * **Status is set by the date**: a record dated in the future is saved as planned and appears in Schedule; otherwise it is done and appears in History. New record defaults to now; a new appointment to tomorrow 09:00. Range: 30 years back to 10 years ahead.
 * **Fields**: title (required, ≤ 120), clinic (≤ 200), product (≤ 200), notes (≤ 4,000), cost (amount in ILS by default; "What you paid. It stays with your records and is left out of anything you share with a vet."), next due (after the record date), vet.
 * **Follow-ups**: a done vaccination or preventive record with a next-due date creates or moves one planned follow-up at 09:00 that day; clearing the date deletes it; deleting the record deletes open follow-ups.
 * **Attachments**: camera, gallery or PDF; photos downscaled to 2,000 px at quality 85; JPEG, PNG, WebP or PDF up to 5 MB; stored privately at `<user>/<pet>/<record>/<uuid>`; photos open full screen with zoom, PDFs through a 10-minute signed link or the share sheet.
-* **Overview**: no overall score; shows what exists: status line, *Coming up* (next reminder, next planned record, "{n} reminders need review"), quick actions, vet card, medicines active today, weight, record counts per kind and documents, and a *Start with one thing* nudge for a pet with nothing yet.
-* **History**: done records newest first grouped by month; chips All / per kind / Documents; search across title, notes, clinic, product and kind; switching pet resets the filter.
+* **Overview**: no overall score; *Coming up* (next reminder, next planned record, "{n} reminders need review"), *Quick log* and *Add record*, the vet card (Call, Message, *Find a vet nearby*), then three rows: *Health profile* (allergies · conditions · chipped), *Weight* (value, change, sparkline; opens Records on Weight), *Records* (counts; opens Records). A *Start with one thing* nudge for a pet with nothing yet.
+* **Records** (History and Insights merged): one search field and one chip row: All, the record kinds on file, Documents, **Weight**, **Journal**; the count line carries *Share* and *Add record*; Journal has one *Category* menu chip. All = done records newest first grouped by month; search across title, notes, clinic, product and kind; switching pet resets the kind filter.
 * **Record detail**: dates, next due, product, vet, notes, files; Edit behind a pencil; Delete inside Edit, always confirmed; *Share this record* as PDF.
 
 Tests: `test/health/health_tab_test.dart`, `history_test.dart`, `health_data_test.dart`, `health_backend_test.dart`, `supabase_deletes_test.dart`, `costs_test.dart`, `health_layout_test.dart`, Hebrew variants.
@@ -188,12 +187,12 @@ Tests: `test/health/schedule_test.dart`, `medicine_save_test.dart`, Hebrew sched
 
 ## 7. Health: weight, journal, insights
 
-* **Quick log** (floating button on Schedule, History, Insights): pick a category → a level or a weight → optional note and the time noticed (future clamped to now). *Looks urgent? Contact the vet* opens the emergency sheet.
+* **Quick log** (floating button on Schedule and Records; a button on the Overview): pick a category → a level or a weight → optional note and the time noticed (future clamped to now). *Looks urgent? Contact the vet* opens the emergency sheet.
 * **Weight**: > 0 and ≤ 500 kg (grams for birds and reptiles), always stored in kg; saving or deleting a weigh-in updates the pet's weight.
 * **Levels**: amount categories Usual / Less than usual / More than usual / Not sure; appearance categories Usual / Different from usual / Not sure.
 * **Body categories by species** (e.g. dog: appetite, energy, mobility, digestion, skin and coat, dental; bird: diet, droppings, feathers, activity, environment; reptile: feeding, shedding, temperature, humidity, lighting).
 * **Behaviour group**: sleep; barking / meowing / vocalisation; biting (cats: biting or scratching); when left alone (dogs and cats); litter box use (cats); other. No "anxiety" labels, by test.
-* **Insights**: weight card (latest value, number of weigh-ins, hand-drawn trend line with vet-visit diamonds, "{x} down/up since {date}", highest and lowest) and the journal (newest first, chips All / Behaviour / per category; tap to edit or delete). Nothing is scored or interpreted.
+* **Records › Weight**: the weight card (latest value, number of weigh-ins, hand-drawn trend line with vet-visit diamonds, "{x} down/up since {date}", highest and lowest, *Log weight*). **Records › Journal**: newest first, filtered by one *Category* menu (All / Behaviour / per category); tap to edit or delete. Nothing is scored or interpreted.
 
 Tests: `test/health/insights_test.dart`, `behaviour_test.dart`, Hebrew insights test.
 
@@ -203,12 +202,12 @@ Tests: `test/health/insights_test.dart`, `behaviour_test.dart`, Hebrew insights 
 
 **Screens:** Emergency sheet · Emergency card · Health profile form · Vet form, picker and list · Emergency kit · Lost-pet card.
 
-* **Emergency button**: always on Home and in Health; yellow dot while no number is saved; one tap opens the sheet, a second tap dials (regular vet → emergency vet → contact).
-* **Emergency sheet**: regular vet, emergency vet (24 h), emergency contact person, each with Call, Message (SMS, or WhatsApp when flagged) and Map; *Open {name}'s Emergency card*; *Find an emergency vet nearby*; Emergency kit ("3 of 6 ready"); *{name} is lost*. If an app cannot be opened, a dialog offers *Copy number* / *Copy address*.
+* **Emergency button**: always on Home and in Health; yellow dot while no number is saved; one tap opens the sheet; the one-tap call dials the same contact the sheet leads with (emergency vet → regular vet → contact).
+* **Emergency sheet**: ONE primary contact (the 24 h emergency vet, else the regular vet, else the emergency contact) with a big *Call now*, *Message* (SMS, or WhatsApp when flagged) and *Directions*; the other contacts as rows with message and call icons; then three rows: *Find an emergency vet nearby*, *Emergency card and kit* ("kit 3 of 6 ready"), *{name} is lost*; and one line, "You place the call or send the message yourself." If an app cannot be opened, a dialog offers *Copy number* / *Copy address*.
 * **Message to the vet**: "Hello, this is {owner}, {pet}'s owner." + the owner's words + removable lines for the pet, allergies, conditions, medicines with instructions, microchip. "Lines with nothing to say are left out; nothing is invented."
 * **Health profile**: microchip (≤ 40) or *Not chipped*; allergies and conditions one per line, each with *None known*; emergency contact name and phone (≥ 5 digits); notes (≤ 600). Missing vet phone, allergies or conditions are the "critical items" the Pets feature keeps asking for.
 * **Vets** belong to the account and are shared by its pets: name (required, ≤ 120), phone, *This number is on WhatsApp* (requires a leading +), address, opening hours, notes. Each pet has a regular and an emergency vet; the picker offers *Use* on saved vets. Deleting a vet warns it is removed from every pet.
-* **Emergency card**: identification, allergies, conditions, active medicines, vets and contact with Call / Message / Map, *Share summary*, kit and lost-card rows, *Edit health profile*.
+* **Emergency card**: identification, allergies, conditions, active medicines, kit and lost-card rows, *Edit health profile*; Share in the header (the contacts are on the sheet).
 * **Emergency kit**: carrier (wording by species), food and water, documents, microchip (shows the number and asks whether the registry phone is current), medicines (only while one is active, lists them), *A plan for the protected room* with an optional 300-character note. Ticks store the date. "Your own list, not official guidance. During an emergency follow the Home Front Command's instructions."
 * **Lost-pet card**: photo (profile, card-only, or none), description (≤ 400), area (≤ 120; digits trigger "This looks like an exact address…"), last seen, phone (≤ 40) with a mandatory *Show this phone number on the card* tick that any edit revokes, extra line, card language Hebrew (default) or English independent of the app language. The card shows "Looking for {name}", photo, description, area, when, "Microchipped" (never the number), "Seen {name}? Please call {phone}", "Made with PetLoop". Never on it: the vet, a saved address. *Share as image* (≈1,080 px PNG) or *Share as PDF to print* (A4). *{name} is back home* puts the card away and keeps only description, phone and language.
 
@@ -275,12 +274,12 @@ Tests: `test/findvet/*` (4 files), `supabase/functions/_tests/*` (96 Node/Deno t
 ## 11. Community: feed
 
 * **Feed**: cards newest first, 30 at a time (more load near the end of the list), pull to refresh. Each card: avatar (tap → the member's page) and name (or "Pet lover"), "with {pet}", relative time, "Edited" when the author changed the text, a kind tag (Question, Tip, Recommendation, Lost & found; moments carry none) and "Answered" on a question with a helpful answer, text, optional photo (double tap on the photo likes), like heart with count, comment bubble with count.
-* **Above the posts**: the Dogs / Cats / Everything chips shared with Chat and Guides ("Matched to Kelly. Tap Everything to see all posts."; posts for everyone show under every animal), kind chips (All posts, Moment, Question, Tip, Recommendation, Lost & found) and a search field (words anywhere in the text, on the keyboard's search key; clear button). A narrowed feed with nothing to show says "No posts found".
+* **Above the posts**: ONE filter row: a *Dogs ▾* menu (Dogs / Cats / Everything, shared with Chat and Guides, starting on the selected pet's animal; posts for everyone show under every animal), then the kind chips (All posts, Moment, Question, Tip, Recommendation, Lost & found). Search opens from the magnifier in the Community header (words anywhere in the text, on the keyboard's search key). Then the advice line, once, with *Hide* for the session. A narrowed feed with nothing to show says "No posts found". The header has search and the activity bell; Community safety is on the You page.
 * **Menu** (⋯): *Edit* and *Delete* on one's own posts (with `community.feed.edit`), *Share* on every post (the phone's share sheet: "{name} on PetLoop: {text}"), *Report* (with `community.feed.post`) and *Block {name}* on others'.
 * **New post** (full screen): "Everyone in the community can see this"; "What kind of post?" chips with a hint per kind (a question: "What would you like to ask other owners?"; lost and found: "Describe the animal, where and when, and how to reach you"); text up to 2,000 characters, autofocus, keeps the typed direction; *About* chips tag one of the owner's pets by name only, and the pet's animal decides under which chip the post shows; one optional photo (gallery or camera, downscaled to 1,600 px, 16:9 preview, *Remove photo*); *Post* enabled once there is text; leaving asks *Discard this post?* The community rules come first, once.
 * **Edit post**: the same screen titled "Edit post", text and kind only, *Save* once something changed; "Your post was updated".
 * **Likes**: optimistic, serialised per post, one per member (primary key), rollback with a snackbar on failure.
-* **Post detail**: the card, *Comments*, the advice notice, comments oldest first (up to 500), comment field up to 1,000 characters. Under a question, its author can open ⋯ on someone's comment and *Mark as the helpful answer* (or take it back); the helpful answer moves to the top in a green frame tagged "Helpful answer". ⋯ on others' comments also reports or blocks.
+* **Post detail**: the card, *Comments*, comments oldest first (up to 500), comment field up to 1,000 characters. Under a question, its author can open ⋯ on someone's comment and *Mark as the helpful answer* (or take it back); the helpful answer moves to the top in a green frame tagged "Helpful answer". ⋯ on others' comments also reports or blocks.
 * **Report**: reasons Spam or advertising / Unkind or abusive / Inappropriate or upsetting / Something else; the post is hidden for the reporter at once; three reports hide it for everyone until a moderator decides (see 12a).
 * **Delete own post**: "Its comments and likes go with it. This cannot be undone."; the photo is queued for clean-up.
 * **Visibility**: signed-in members see posts, comments, names and avatars, except what they reported, what three reports hid and the content of members they blocked; pets stay private (only a typed name).
@@ -342,8 +341,8 @@ Tests: `test/notifications/push_test.dart`, `supabase/functions/_tests/push.test
 
 ## 13. Community: guides
 
-* **Library**: 18 bundled guides (9 dog, 9 cat) in 6 categories: Getting started, Home and cleaning, Training and behaviour, Nutrition, Health and grooming, Senior care. Scope chips, search (every typed word must appear), category chips; cards show category icon, title, summary, "N min read" (200 words/min), tags *Reviewed* (none today) / *English only*, "By {author} · Updated {date}".
-* **Reader**: category pill, title, reading time, then **About this guide** before the text: Written by "PetLoop team — App content team, writing with an AI assistant. Not veterinarians or trainers."; Professional review "Not reviewed by a veterinarian"; Last updated 30 September 2026; Sources "None cited / General, widely accepted pet-care guidance." Then intro, sections, the yellow box "This guide is general guidance and not a substitute for advice from your veterinarian." and a *Contact a professional* button.
+* **Library**: 18 bundled guides (9 dog, 9 cat) in 6 categories: Getting started, Home and cleaning, Training and behaviour, Nutrition, Health and grooming, Senior care. One filter row (the animal menu, then category chips); search from the header (every typed word must appear); cards show category icon, title, summary, "N min read" (200 words/min), tags *Reviewed* (none today) / *English only*, "By {author} · Updated {date}".
+* **Reader**: category pill, title, reading time, a byline ("By {author} · Updated {date} · Not reviewed by a veterinarian"), the text, then **About this guide** after it: Written by "PetLoop team — App content team, writing with an AI assistant. Not veterinarians or trainers."; Professional review "Not reviewed by a veterinarian"; Last updated 30 September 2026; Sources "None cited / General, widely accepted pet-care guidance." Then intro, sections, the yellow box "This guide is general guidance and not a substitute for advice from your veterinarian." and a *Contact a professional* button.
 * **Rules enforced by tests**: no dose numbers in any guide; the cat vet guide must say "only a vet who examines them can" and "When in doubt, phone your vet practice"; Hebrew versions keep every caution, add nothing, drop nothing, are gender-neutral and have no exclamation marks.
 * Guides follow the app language; an untranslated guide falls back to English with a tag. Other features deep-link to a guide (first 30 days → "Your puppy's first week at home").
 
@@ -355,10 +354,10 @@ Tests: `test/notifications/push_test.dart`, `supabase/functions/_tests/push.test
 
 ## 14. Store: deals
 
-* **Store tab**: heart action → Saved deals; segmented *Deals | My basket*; pet selector plus *All animals*; search; category chips (All, Food, Treats, Litter & cleaning, Toys, Health, Grooming, Accessories, Beds & crates); count line and sort (Biggest discount, Lowest price, Lowest unit price, Newest, Ending soon); *Share a deal* button.
+* **Store tab**: header with search (opens in place of the segments) and the heart → Saved deals; segmented *Deals | Basket*; one chip row: the animal menu (*For dogs ▾* … *All animals*; it never changes the selected pet) then the categories (All, Food, Treats, Litter & cleaning, Toys, Health, Grooming, Accessories, Beds & crates); count line and the sort chip (Biggest discount, Lowest price, Lowest unit price, Newest, Ending soon); *Share a deal* floating button.
 * **Deal card**: image or category tile, "-NN %" badge (or *Expired*), animals tag, title, current and old price, unit-price pill, delivery line, save heart.
 * **Deal detail**: image, pills (category, "For dogs and cats", origin *PetLoop pick* / *Shared by you* / *Shared by {name}*), expired or stale notes, price card (you save, unit price ₪/kg ₪/l or each, package, delivery, final price), seller, *Price checked {date}*, posted, ends, description, *Report as expired*, *Delete my deal* (own), **Open offer** ("Opens {host} in your browser"). Nothing is bought in the app.
-* **Share a deal**: title (≥ 3, ≤ 120), category, animals (default the selected pet's species; "All pets" = none), price now (> 0 and below the old price), price before, live "That is NN % off", optional package size and unit with unit-price hint, delivery (Not sure / Free / Paid), seller (≤ 80), https link, description (≤ 1,000), end date (today to +365). Comma decimals accepted. "Thanks! Your deal is live."
+* **Share a deal** (two steps: *What and the price*, then *Details (optional)*; Back on step 2 returns to step 1): title (≥ 3, ≤ 120), category, animals (default the Store's animal chip, else the selected pet's species; "All pets" = none), price now (> 0 and below the old price), price before, live "That is NN % off", optional package size and unit with unit-price hint, delivery (Not sure / Free / Paid), seller (≤ 80), https link, description (≤ 1,000), end date (today to +365). Comma decimals accepted. "Thanks! Your deal is live."
 * **Rules**: discount = round((1 − price/original) × 100); unit price excludes delivery and compares only within the same unit kind; stale after 30 days; expired deals sort last; search matches every word across title, description, seller and category.
 * **Server guards**: a trigger stamps `posted_at` and the sharer's name so nothing can be backdated or impersonated; the price-checked date re-stamps only when a price, delivery or package changes; curated deals (*PetLoop pick*) can only be added in the dashboard; links must be https.
 * **Saved deals**: hearted deals, newest first, expired last; optimistic with rollback.
@@ -423,8 +422,8 @@ Tests: `test/notifications/*` (6 files).
 
 ## 19. Settings, language, week
 
-* **Side menu**: Find a vet, My pets ("{n} pets"), Budget, Settings, My basket, plus *Feature access* (admins) and *Directory review* (reviewers); *Sign out* pinned at the bottom.
-* **Settings page**: Language (*Follow the phone* with "Now: {language}", עברית, English; "What people write stays in the language it was written in."), Week (first day Saturday / Sunday / Monday; weekdays Sunday to Thursday / Monday to Friday; live preview of the weekend), Notifications, footer "These settings are saved on this phone." Every choice applies at once.
+* **You page** (the avatar): My pets, Budget, Settings, Community safety, About PetLoop (legal links, map credits, version), Admin tools (Feature access, Directory review, Park suggestions; administrators only), *Sign out*, *Delete account*.
+* **Settings page**: three rows with the current choice as subtitle, each opening a short page: *Language* (*Follow the phone*, עברית, English; "What people write stays in the language it was written in."), *Week* (first day Saturday / Sunday / Monday; weekdays Sunday to Thursday / Monday to Friday; live preview of the weekend), *Notifications* (section 18 and the community push switches); footer "These settings are saved on this phone." Every choice applies at once.
 * **Language pill** on the sign-in screens switches instantly.
 
 Tests: `test/settings/*`, `test/l10n/*` (4 files, including a check that every Hebrew placeholder is isolated and that every key is translated).

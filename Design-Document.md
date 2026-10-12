@@ -65,35 +65,39 @@ flowchart TD
   Welcome --> AddPet[Add a pet · 4 steps + All set]
   Login -->|has pets| Shell
   AddPet --> Shell
-  subgraph Shell[Four-tab shell]
+  subgraph Shell[Five-tab shell]
     Home[Home]
-    Health[Health · Overview / Schedule / History / Insights]
+    Health[Health · Overview / Schedule / Records]
     Community[Community · Feed / Chat / Guides]
-    Store[Store · Deals / My basket]
+    Outside[Outside · Partners / Parks]
+    Store[Store · Deals / Basket]
   end
-  Home --> Menu[Side menu]
-  Menu --> FindVet[Find a vet]
-  Menu --> MyPets[My pets]
-  Menu --> Budget[Budget]
-  Menu --> Settings[Settings]
-  Menu --> Access[Feature access · admins only]
-  Menu --> Review[Directory review · reviewers only]
+  Shell --> You[You page · the avatar]
+  You --> MyPets[My pets]
+  You --> Budget[Budget]
+  You --> Settings[Settings · Language / Week / Notifications]
+  You --> Safety[Community safety]
+  You --> About[About PetLoop]
+  You --> Admin[Admin tools · admins only]
+  Health --> FindVet[Find a vet]
   Home --> Emergency[Emergency sheet]
   Emergency --> FindVet
-  Emergency --> Card[Emergency card / kit / lost-pet card]
+  Emergency --> Card[Emergency card and kit / lost-pet card]
 ```
 
-* **Four tabs**: Home, Health, Community, Store. Tab state is preserved (indexed stack). Tapping the current tab again returns it to its root.
-* **Full-screen flows** sit beside the shell, without the bottom bar: welcome, add a pet, pet profile, My pets, settings, Budget, Find a vet, the composer, photo and PDF viewers.
-* **Side menu** (drawer, swipe only on Home): Find a vet, My pets, Budget, Settings, My basket, plus role-gated entries.
+* **Five tabs**: Home, Health, Community, Outside, Store. Tab state is preserved (indexed stack). Tapping the current tab again returns it to its root.
+* **Full-screen flows** sit beside the shell, without the bottom bar: welcome, add a pet, pet profile, My pets, You, Settings and its pages, About, Admin tools, Budget, Find a vet, the composer, photo and PDF viewers.
+* **The You page** (the avatar at the end of every tab's header except Health, whose row holds the pet switcher and the Emergency pill) replaces the old side menu and account sheet: My pets, Budget, Settings, Community safety, About PetLoop, Admin tools (feature access, directory review, park suggestions; administrators only), Sign out, Delete account.
+* **Find a vet** opens from the Health Overview's vet card, the Emergency sheet and the sign-in screen.
+* The rules behind this structure are in the repository's `docs/design_rules.md` (the October 2026 streamline).
 * **Back behaviour**: from any tab root other than Home, back goes to Home; only Home leaves the app. Android 14 predictive back is handled.
 * **Every entry point is capability-gated.** A tab, card, menu entry or action the account may not use simply does not appear, and the router redirects direct links to Home. See the [[Technical-Document]] for the access model.
 
 ### 2.2 The pet is the context
 
-Almost every screen acts on the *selected pet*. The pet selector (pills with avatar and name) appears in the Home header, the Health header, the Store and the Budget. Long-pressing a pill opens the profile; a dashed "+" adds a pet. A small dot on a pill means the pet still has missing essentials.
+Almost every screen acts on the *selected pet*. Home shows the pet pills (avatar and name, a dashed "+" to add a pet; tapping the photo opens the profile). Health shows one **pet switcher** chip ("Kelly ▾") that opens *Which pet?* with the pets, *Open {name}'s profile* and *Add a pet*. A small dot on a pill or on the chip means the pet still has missing essentials.
 
-Budget adds an extra scope, *All the home*, for costs that belong to the household rather than to one pet.
+The Store and Community filter by **animal** with a menu chip ("For dogs ▾", "Dogs ▾") and never change the selected pet. Budget's chip adds an extra scope, *All the home*, for costs that belong to the household rather than to one pet.
 
 ### 2.3 Home as a host
 
@@ -101,14 +105,14 @@ Home does not know about features. Each module registers cards with an order, an
 
 | Order | Card | Shown when |
 |---|---|---|
-| 0 | Profile reminder: "2 of 5 essentials still to add", *Not now* | something essential is missing and not snoozed |
-| 10 | Feeding (sage) and Activity (yellow) | always, with invitations instead of zeros |
-| 20 | Health · Upcoming | always; "No health events yet" when empty |
-| 30 | This month's spending (yellow money card) | the month has entries |
+| 0 | Profile reminder: one row, "Finish {name}'s profile", "{n} of 5 essentials still to add", one *Add* pill (the row opens the checklist, which offers *Remind me in a week*) | something essential is missing and not snoozed |
+| 10 | Feeding (sage) and Activity (yellow) | always; with nothing set up, one sentence and a *Set up* pill |
+| 20 | Health · Upcoming | always; "No vet saved yet…" (opens the vet picker) or "No health events yet" when empty |
+| 30 | This month's spending (yellow money card): one money line, "All the home" under the title | the month has entries |
 | 35 | Running low (sage money card) | a basket item runs out within 7 days |
 | 40 | The first 30 days (progress, next task) | a first-days path is running |
 
-Above the cards: a pinned top bar (menu, brand, **Emergency** pill, account avatar), the pet row, and the hero (150 px photo ring with Breed / Age / Weight pills).
+Above the cards: a pinned top bar (brand, **Emergency** pill, account avatar), the pet row, and the hero (150 px photo ring with Breed / Age / Weight pills; a missing one reads *Add* and opens its editor). Every card follows one contract: icon, a title that owns its line, one metric block, at most one outlined pill at the end of the last line.
 
 ---
 
@@ -250,9 +254,10 @@ Component themes: stadium-shaped filled and outlined buttons in coralDark (outli
 
 ### 5.1 Page anatomy
 
-* A **coral header** is the first child of the body (not an AppBar): title, optional back button and actions, optional **segmented control** (Overview / Schedule / History / Insights; Feed / Chat / Guides; Deals / My basket) and the pet selector.
-* Content on cream, in big rounded cards (yellow, sage, peach, white), fully rounded pills, generous spacing.
-* Forms open as bottom sheets for quick things (log a meal, record a dose, picture) and as full screens for anything with several fields.
+* A **coral header** is the first child of the body on every screen (no AppBar): one title row (title, optional back, actions, the avatar on tab roots) and at most one **segmented control** (Overview / Schedule / Records; Feed / Chat / Guides; Partners / Parks; Deals / Basket). Search opens from a magnifier in the header, in place of the segments.
+* Under the header, at most **one filter row**: a menu chip for a single choice (animal, sort, distance) then toggle chips for categories.
+* Content on cream, in big rounded cards (yellow, sage, peach, white), fully rounded pills, generous spacing. One tag component (`AppTag`), one segmented control, sizes only from `AppText`.
+* Pages that show a thing are overviews of rows that open short sheets which save on their own (pet profile, Settings). Long forms show the usual fields and fold the rest behind *More details*; a form with many fields is split into steps (Add a pet, Share a deal).
 
 ### 5.2 States
 
@@ -333,7 +338,8 @@ Found during this documentation pass; none blocks use, all are worth a ticket.
 | Area | Observation |
 |---|---|
 | Home hero | Age shows a decimal ("13.6") rather than the "about 13 years" wording used elsewhere; breed shows the raw stored "Mixed" untranslated; weight is always "kg" even for gram-weighed species. |
-| Strings | Reset password, Feature access (admin, audit, gate, menu entry), Access unavailable, and the Bought-again retry note are hard-coded EN/HE ternaries instead of ARB keys. |
+| Strings | The Bought-again retry note is still a hard-coded EN/HE ternary (Reset password and Feature access moved to ARB keys in October 2026). |
+| Community demo | The demo feed photo is a round cut-out (`assets/images/kelly.png`), so it still looks round inside the rounded 4:3 frame; real photos fill the frame. |
 | Community | No UI to edit or delete comments; one photo per post; push notifications are Android only and wait for the owner's Firebase setup. Private messages and local rooms are not planned until the owner decides. |
 | Store | The form requires the deal price to be strictly below the old price, while the database allows equality. |
 | Budget | Only shekel entries are counted; a non-ILS record is silently excluded. |
