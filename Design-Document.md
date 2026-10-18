@@ -4,7 +4,7 @@
 |---|---|
 | **Product** | PetLoop (repository name `pet_companion`) |
 | **Document** | Design Document: product intent, information architecture, visual identity, interaction and content rules |
-| **Source state** | `main` at commit `a3cb239`, 7 October 2026 (168 commits since the first scaffold on 29 September 2026) |
+| **Source state** | `main` at commit `161c8d6`, 17 October 2026: the October 2026 improvement round, phases 0, 1, 3, 4 and 5 (section 2.4). First written against `a3cb239`, 7 October 2026 |
 | **Companion pages** | [[Technical-Document]] · [[Feature-Breakdown]] · [[Legal-Document]] |
 
 This page describes *why* PetLoop looks and behaves the way it does. The exact behaviour of every screen is catalogued in the [[Feature-Breakdown]]; the code and backend are described in the [[Technical-Document]].
@@ -50,7 +50,7 @@ The feature set follows a qualitative study of public Israeli pet-owner discussi
 | Behaviour, sleep, safety; contradictory peer advice | Behaviour journal with neutral levels, report flow on posts, "Contact a professional" link |
 | Adoption and the first weeks | *The first 30 days* checklist per species, started from add-a-pet |
 | Multi-pet households, start with dogs and cats | Pet selector everywhere, Dogs / Cats / Everything scopes, species-tagged deals, 9 dog + 9 cat guides |
-| Sitters, travel, grief, sirens and lost pets | Lost-pet card and emergency kit with a "protected room" plan are shipped; sitters, travel and grief are not yet |
+| Sitters, travel, grief, sirens and lost pets | Lost-pet card, Lost mode (an alert to the neighbourhood) and the emergency kit with a "protected room" plan are shipped; a card for a sitter is planned (improvement round phase 2); travel and grief are not yet |
 
 ---
 
@@ -74,20 +74,23 @@ flowchart TD
   end
   Shell --> You[You page · the avatar]
   You --> MyPets[My pets]
+  You --> Household[Household]
   You --> Budget[Budget]
   You --> Settings[Settings · Language / Week / Notifications]
   You --> Safety[Community safety]
   You --> About[About PetLoop]
   You --> Admin[Admin tools · admins only]
   Health --> FindVet[Find a vet]
-  Home --> Emergency[Emergency sheet]
+  Home --> Emergency[Emergency sheet · the safety hub]
   Emergency --> FindVet
+  Emergency --> Urgent[Is it urgent? / Can they eat this?]
+  Emergency --> Lost[Lost mode]
   Emergency --> Card[Emergency card and kit / lost-pet card]
 ```
 
 * **Five tabs**: Home, Health, Community, Outside, Store. Tab state is preserved (indexed stack). Tapping the current tab again returns it to its root.
 * **Full-screen flows** sit beside the shell, without the bottom bar: welcome, add a pet, pet profile, My pets, You, Settings and its pages, About, Admin tools, Budget, Find a vet, the composer, photo and PDF viewers.
-* **The You page** (the avatar at the end of every tab's header except Health, whose row holds the pet switcher and the Emergency pill) replaces the old side menu and account sheet: My pets, Budget, Settings, Community safety, About PetLoop, Admin tools (feature access, directory review, park suggestions; administrators only), Sign out, Delete account.
+* **The You page** (the avatar at the end of every tab's header except Health, whose row holds the pet switcher and the Emergency pill) replaces the old side menu and account sheet: My pets, Household, Budget, Settings, Community safety, About PetLoop, Admin tools (feature access, directory review, park suggestions, usage counts; administrators only), Sign out, Delete account.
 * **Find a vet** opens from the Health Overview's vet card, the Emergency sheet and the sign-in screen.
 * The rules behind this structure are in the repository's `docs/design_rules.md` (the October 2026 streamline).
 * **Back behaviour**: from any tab root other than Home, back goes to Home; only Home leaves the app. Android 14 predictive back is handled.
@@ -105,14 +108,27 @@ Home does not know about features. Each module registers cards with an order, an
 
 | Order | Card | Shown when |
 |---|---|---|
-| 0 | Profile reminder: one row, "Finish {name}'s profile", "{n} of 5 essentials still to add", one *Add* pill (the row opens the checklist, which offers *Remind me in a week*) | something essential is missing and not snoozed |
-| 10 | Feeding (sage) and Activity (yellow) | always; with nothing set up, one sentence and a *Set up* pill |
+| −10 | **Today**: one list for all pets (meals, walks, routines, doses with a tick; basket products running low, the first 30 days' next step and missing essentials with a chevron); "{day} · {done} of {total} done" beside the title | the account can see any of its sources |
+| 10 | Feeding (sage) and Activity (yellow) | always; with nothing set up, one sentence |
 | 20 | Health · Upcoming | always; "No vet saved yet…" (opens the vet picker) or "No health events yet" when empty |
 | 30 | This month's spending (yellow money card): one money line, "All the home" under the title | the month has entries |
-| 35 | Running low (sage money card) | a basket item runs out within 7 days |
 | 40 | The first 30 days (progress, next task) | a first-days path is running |
 
-Above the cards: a pinned top bar (brand, **Emergency** pill, account avatar), the pet row, and the hero (150 px photo ring with Breed / Age / Weight pills; a missing one reads *Add* and opens its editor). Every card follows one contract: icon, a title that owns its line, one metric block, at most one outlined pill at the end of the last line.
+Above the cards: a pinned top bar (brand, **Emergency** pill, account avatar), the pet row, and the hero (150 px photo ring with Breed / Age / Weight pills; a missing one reads *Add* and opens its editor; a pet shared in a household carries the avatars of its people as a badge). Since the Today list (October 2026) the cards are **status only**: icon, a title that owns its line, one metric block and a trailing chevron; the card is the button and opens its page, and no card carries a pill. The daily actions are ticks on Today rows. The *Running low* card and the separate profile reminder row left Home; their rows are in Today. Home has no "+".
+
+### 2.4 The October 2026 improvement round
+
+Approved by the owner on 15 October 2026 (`docs/improvement_plan.md` in the repository; the screens are on the owner's design canvas (private), https://claude.ai/artifact/LYBq7u2gD5N2G5gfp5CRRG). Phases 0, 1, 3, 4 and 5 are built; phase 2 (household phase 2 and the sitter card) and phase 6 (buy again, QA) are not started. The direction is five moves:
+
+| Move | What it means | Where it shows |
+|---|---|---|
+| **The day comes first** | One Today list on Home for all pets, with who did what. Ticks live there; the illustrated Home cards keep their layout and colours but show status only | Home (Today card), the *Done* button in reminder notifications |
+| **One plus per tab** | One floating "+" per tab opens a short sheet of rows; every "add" button moved behind it. Home has none | Health, Community, Outside, Store (Add sheets) |
+| **One safety door** | The Emergency sheet is the safety hub: Call now, Is it urgent?, Can they eat this?, Lost mode, Emergency card and kit, Find a clinic | The Emergency pill (Home, Health) and "Looks urgent?" in the Quick log |
+| **Colour says where** | Each part of the app has a colour on icon discs, tags and nav icons only (section 4.2) | Everywhere |
+| **New features land in existing rooms** | No new tab, no new Home card | The yearly plan in the Health "+" and Coming up; follow a problem on the Overview and in Records; the insight line on the Overview; going out now and hazards on Outside; near me as a Community chip; usage counts in Admin tools |
+
+Content that needs a veterinarian's review (the yearly plan, the urgent signs, the foods and plants list) ships behind capabilities granted to the *Beta testers* group only, so it can be switched on for everyone later without an app release.
 
 ---
 
@@ -131,17 +147,26 @@ Above the cards: a pinned top bar (brand, **Emergency** pill, account avatar), t
 
 ### 3.2 The daily loop
 
-Home → **Fed** opens the meal sheet (which planned meal, whole or half portion, grams in steps of 10, time) → the Feeding card fills its calorie bar toward the goal (owner's own, or an estimate from weight, age and neutering for dogs and cats). **Walk** starts a live walk clock that survives closing the app, or logs a past one. Both pages show the week as bars and link to the routines, which are the same routines Health shows in Schedule.
+Home → **Today**: one tick on a meal row logs the planned meal with the usual portion, a tick on a walk row logs the planned walk (30 minutes), a dose row records *Given now*; a tick can be undone within the hour, and a done row says when and who ("07:40 · Dana"). The same answer can be given from the reminder notification's **Done** button, even with the app closed. For anything else, the Feeding card opens the Feeding page (log a meal: which planned meal, whole or half portion, grams in steps of 10, time; the calorie bar toward the goal, the owner's own or an estimate from weight, age and neutering for dogs and cats) and the Activity card the Activity page (a live walk clock that survives closing the app, or a past walk). Both pages show the week as bars and link to the routines, which are the same routines Health shows in Schedule.
 
 ### 3.3 Health
 
-*Overview* shows only what exists: what is coming up, what needs review, medicines active today, latest weight, record counts, the vet card, and a "Start with one thing" nudge for an empty pet. *Schedule* is today / upcoming / needs review plus the medicines and routines. *History* is done records grouped by month with kind chips and search. *Insights* is the weight trend (hand-drawn line, vet visits as diamonds) and the owner's journal.
+*Overview* shows only what exists: at most one calm insight sentence a week ("{pet}'s walks were shorter than last month. Worth a word with your vet if it goes on."), what is coming up (a record from the yearly plan says so), what needs review, the vet card, the health profile, one row per problem the owner follows, latest weight, record counts, and a "Start with one thing" nudge for an empty pet. *Schedule* is today / upcoming / needs review plus the medicines and routines. *Records* is done records grouped by month with kind chips and search, the weight trend (hand-drawn line, vet visits as diamonds), the owner's journal and a chip per followed problem. Everything new starts from the Health "+": Quick log, Follow a problem, Record, Appointment or due date, Medicine, Care routine, Yearly plan.
 
 The **date decides the status**: a record dated in the future is saved as an upcoming item; a done vaccination with a *next due* date creates its own follow-up. Medicines become reminders; a dose is answered *Given now / at another time / Not given / Not sure*, one answer per reminder per day.
 
 ### 3.4 Emergency
 
-The **Emergency** pill is always on Home and in Health. One tap opens the sheet: call, message or map the regular vet, the 24 h vet and the emergency contact; open the Emergency card; find an emergency vet nearby; the emergency kit ("3 of 6 ready"); *{name} is lost*. A second tap on the pill dials. The message to the vet is assembled from what is known (species, allergies, medicines, microchip) with removable lines and "nothing is invented".
+The **Emergency** pill is always on Home and in Health, and "Looks urgent?" in the Quick log opens the same sheet. Since phase 4 the sheet is the app's **one safety door**:
+
+| Part | Content |
+|---|---|
+| Title | "{name} · Emergency" and "Call first. The rows below help you decide and prepare." |
+| Peach card | the contact to call first (the 24 h clinic, else the regular vet, else the emergency contact): name, address, "Call to confirm they are open", a round Directions button, one full-width **Call now** |
+| One white card of rows (health discs) | the other contacts with round Message and Call buttons · **Is it urgent?** · **Can {name} eat this?** · **Lost mode** ("{name} is missing · 2 sightings" while an alert is open) · **Emergency card and kit** · **Find a clinic nearby** |
+| Fine print | "Lists and signs are general guidance, not a diagnosis. When in doubt, call." |
+
+*Is it urgent?* keeps Call now pinned above a list of signs that all mean "go now"; no sign has its own button. *Can they eat this?* is a search with a three-level answer per animal (Safe, A little, Dangerous in ink with a warning icon, never red) and a call button, with no amounts and no calculator. *Lost mode* is two steps (where and when; what people will see) and then one alert page with the sightings and *{name} is home*. The message to the vet is assembled from what is known (species, allergies, medicines, microchip) with removable lines and "nothing is invented".
 
 ### 3.5 Find a vet
 
@@ -149,7 +174,8 @@ The **Emergency** pill is always on Home and in Health. One tap opens the sheet:
 
 ### 3.6 Community, Store, Budget
 
-* **Community**: Feed (post with one photo, like, comment, report, delete own), Chat (realtime rooms scoped Dogs / Cats / Everything; the room list shows the latest message and an unread badge; a conversation groups each person's messages with an avatar, answers quote the message they answer, long-press reacts, answers, copies, deletes one's own, reports or blocks; photos; a message shows at once and says when it failed), Guides (18 bundled guides with an *About this guide* card stating "Not reviewed by a veterinarian"). The feed filters by animal, kind of post (Moment, Question, Tip, Recommendation, Lost & found) and words, loads as it scrolls, and lets authors edit posts and mark the helpful answer to a question. Avatars and names open a member page with a short public line and city. A bell with a dot opens *Activity* (comments, likes, answers); a shield opens *Community safety*: the rules, blocked members and, for moderators, the review of reports.
+* **Community**: Feed (post with one photo, like, comment, report, delete own), Chat (realtime rooms scoped Dogs / Cats / Everything; the room list shows the latest message and an unread badge; a conversation groups each person's messages with an avatar, answers quote the message they answer, long-press reacts, answers, copies, deletes one's own, reports or blocks; photos; a message shows at once and says when it failed), Guides (18 bundled guides with an *About this guide* card stating "Not reviewed by a veterinarian"). The feed filters by animal, kind of post (Moment, Question, Tip, Recommendation, Lost & found) and words, loads as it scrolls, and lets authors edit posts and mark the helpful answer to a question. Avatars and names open a member page with a short public line and city. A bell with a dot opens *Activity* (comments, likes, answers); a shield opens *Community safety*: the rules, blocked members and, for moderators, the review of reports. A *Near me* chip narrows the feed to posts about places within 10 km; a post can say which city it is about, a recommendation can name its place, and search groups the recommended places above the posts (no ratings, no booking, no map).
+* **Outside**: *Partners* (walk and play ads) leads with a "Going out soon?" card that tells people who saved a park "I'm leaving in 25 min" for 90 minutes; one line above the Partners and Parks lists says how many hazard reports (caterpillars, poison bait, glass, inspectors) are near this week and opens their list, where members vote *Still there* / *Not there any more*. No map and no author names on hazards.
 * **Store**: member-shared and curated deals with discount badge, unit price and final price; *Share a deal* form; saved deals; *Open offer* leaves the app. Nothing is bought in PetLoop.
 * **My basket**: the products bought again and again, a "left" bar, run-out date from the feeding rate, *Bought again* which also records the expense, and deals links by category.
 * **Budget**: month switcher, spent vs last month, 12-month average, bars by category, the expense list with *manual / from the basket / from Health* tags.
@@ -196,6 +222,20 @@ Surface containers step from white through `#FFFBF0`, `#FFF3D6`, `#FDEFC9` to `#
 Rules that have bitten us and are now written into the team contract: never small text in coral on cream (too light); never white text on yellow; text is ink or brown.
 
 Category colours in Budget: food sage, litter yellow, vet peach, equipment coral, services coralDeep, other brown.
+
+**Colour by area** (phase 0 of the October 2026 round; `AppArea` in `lib/theme/app_area.dart`, rules in `docs/design_rules.md`). Every part of the app has a colour from the palette:
+
+| Area | Disc and tag fill | Deep variant (unselected nav stroke) |
+|---|---|---|
+| Care (feeding, walks, routines, the pets) | coral tint `#FBD0C3` (`AppColors.coralTint`) | coralDeep `#CC603E` |
+| Health (records, medicines, vets, emergency) | peach `#E8AC73` | `#A86A2E` |
+| Community and Outside | sage `#A7B882` | `#6E8248` |
+| Store, Budget and the basket | yellow `#FFD27A` | `#A27613` |
+| You (the account) | neutral `#EADFCB` (`AppColors.neutral`) | `#8A7A63` |
+
+* The colour sits only on **icon discs** (`AreaDisc`: an ink line icon in a 34 px circle), **tags** (`AppTag.area`) and the **bottom-bar icons**: the selected tab's icon on a pill of its area's fill, in ink, with a bold ink label; the others stroked in the area's deep variant (3:1 on white), labels brown. Ink on every area fill passes 4.5:1 (checked by a test).
+* Text is never coloured by area: ink or brown only. The coral header stays coral everywhere; yellow still means "selected" for chips and segmented controls; the three illustrated Home cards (Feeding sage, Activity yellow, Health peach) keep their colours.
+* A new disc goes where a row already shows a round icon, not on every row.
 
 There is **no dark theme**.
 
@@ -257,7 +297,9 @@ Component themes: stadium-shaped filled and outlined buttons in coralDark (outli
 * A **coral header** is the first child of the body on every screen (no AppBar): one title row (title, optional back, actions, the avatar on tab roots) and at most one **segmented control** (Overview / Schedule / Records; Feed / Chat / Guides; Partners / Parks; Deals / Basket). Search opens from a magnifier in the header, in place of the segments.
 * Under the header, at most **one filter row**: a menu chip for a single choice (animal, sort, distance) then toggle chips for categories.
 * Content on cream, in big rounded cards (yellow, sage, peach, white), fully rounded pills, generous spacing. One tag component (`AppTag`), one segmented control, sizes only from `AppText`.
-* Pages that show a thing are overviews of rows that open short sheets which save on their own (pet profile, Settings). Long forms show the usual fields and fold the rest behind *More details*; a form with many fields is split into steps (Add a pet, Share a deal).
+* Pages that show a thing are overviews of rows that open short sheets which save on their own (pet profile, Settings). Long forms show the usual fields and fold the rest behind *More details*; a form with many fields is split into steps (Add a pet, Share a deal, Lost mode).
+* **One "+" per tab.** Health, Community, Outside and Store each have exactly one floating "+" (`AddFab`, 56 px, coral dark, white plus; a screen reader hears "Add to Health") on every segment; Home has none. It opens the tab's **Add sheet**: a title and short rows, each an area disc, a label and at most one quieter line, contributed by the modules and hidden without their capability. No other "add" button sits on a tab's pages; an empty state still invites with one action, and a button that carries context stays (the park page's "Post a meetup here", "Log weight", the Budget page's "Add expense"). Rows today: see [[Feature-Breakdown]] section 36.
+* **Small news is one line.** Something worth noticing sits as one line (area disc, a sentence, one link or chevron) at the top of the page it belongs to, and shows nothing when there is nothing to say: the hazard line above the Partners and Parks lists ("2 hazard reports near you this week."), the insight sentence at the top of the Health Overview (at most one per pet per week, calm wording, never a diagnosis).
 
 ### 5.2 States
 
@@ -291,6 +333,9 @@ Reminders are an extension of the schedule, not a marketing channel.
 * Meals, walks and medicines ring at their time for the next 7 days; appointments the evening before at 18:00 and 2 hours before; basket items 5 days before they run out at 10:00.
 * Title "PetLoop · {pet}"; bodies like "{meal} · time to feed", "{medicine} · {dose}".
 * Settings: master switch, a switch per kind, quiet hours 22:00 to 07:00 (meals, walks and basket move to 07:00; medicines and appointments are never delayed), "In 15 min" snooze action, a plain explanation when the OS may not show notifications.
+* Meal, walk and medicine reminders carry **Done** beside *In 15 min*: the answer is recorded as a Today tick would record it, even when the app was closed (it waits on the phone until the app opens).
+* One **weekly summary** per pet ("Kelly's week": walks done of planned, doses given of planned, the next due record) on the weekday and time chosen in Settings; nothing is called missed, and with nothing to say there is no notification.
+* Community pushes (comments, answers, likes, partner ads at a saved park, Lost mode alerts nearby) come from the server. Lost mode alerts are on by default; the server keeps a per-member switch (`push_preferences.lost_nearby`), but Settings has no switch for it yet.
 * Tapping opens the right page for the right pet.
 
 ---
@@ -328,6 +373,9 @@ The disclaimers are part of the interface, placed beside the action they qualify
 5. Find a vet never claims availability; labels name their evidence and date, and the legend is one tap away.
 6. The lost-pet card warns when the area looks like an exact address and requires an explicit tick before a phone number is printed.
 7. The emergency kit is "Your own list, not official guidance. During an emergency follow the Home Front Command's instructions."
+8. Medical content the app ships (the yearly plan, *Is it urgent?*, *Can they eat this?*) is general guidance: it lists its sources, gives no doses or amounts, always leads to calling the vet, and stays with the Beta testers until a veterinarian has reviewed it. The Emergency sheet says "Lists and signs are general guidance, not a diagnosis. When in doubt, call."; the plan says it is a common plan and the vet may suggest another.
+9. Insights and the weekly summary never interpret or alarm: one calm sentence a week at most, "worth a word with your vet if it goes on"; an unanswered reminder is never called missed.
+10. Lost mode's post never carries the phone number or an address, and asks for a public place rather than an address.
 
 ---
 
@@ -339,7 +387,8 @@ Found during this documentation pass; none blocks use, all are worth a ticket.
 |---|---|
 | Home hero | Age shows a decimal ("13.6") rather than the "about 13 years" wording used elsewhere; breed shows the raw stored "Mixed" untranslated; weight is always "kg" even for gram-weighed species. |
 | Strings | The Bought-again retry note is still a hard-coded EN/HE ternary (Reset password and Feature access moved to ARB keys in October 2026). |
-| Community demo | The demo feed photo is a round cut-out (`assets/images/kelly.png`), so it still looks round inside the rounded 4:3 frame; real photos fill the frame. |
+| Add sheets | The rule is 3 to 6 rows per sheet, but the Health "+" shows 7 rows for an account with `health.plans.view` (Quick log, Follow a problem, Record, Appointment or due date, Medicine, Care routine, Yearly plan). |
+| Lost mode | No Settings switch for the "pet missing near you" push yet (the server's `push_preferences.lost_nearby` exists). |
 | Community | No UI to edit or delete comments; one photo per post; push notifications are Android only and wait for the owner's Firebase setup. Private messages and local rooms are not planned until the owner decides. |
 | Store | The form requires the deal price to be strictly below the old price, while the database allows equality. |
 | Budget | Only shekel entries are counted; a non-ILS record is silently excluded. |
