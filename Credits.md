@@ -9,7 +9,7 @@ PetLoop is built on other people's data, fonts and open-source software. This pa
 | What | How it uses OpenStreetMap |
 |---|---|
 | Dog parks (Community → Outside → Parks) | parks tagged `leisure=dog_park` in Israel and around the Israeli localities of Judea and Samaria, imported once a month through the [Overpass API](https://overpass-api.de/) (fallback: maps.mail.ru's public instance); unnamed parks take the name of the nearest OpenStreetMap street |
-| Localities (Find a vet, dog parks, walk and play partners) | the 207 Israeli cities, towns and local councils, with their names and centres, from OpenStreetMap place data (one centre looked up with [Nominatim](https://nominatim.openstreetmap.org/)) |
+| Localities (Find a vet, dog parks, walk and play partners, Lost mode, hazard reports, a post's city and *Near me*) | the 207 Israeli cities, towns and local councils, with their names and centres, from OpenStreetMap place data (one centre looked up with [Nominatim](https://nominatim.openstreetmap.org/)) |
 
 The app shows the credit at the bottom of the Parks list, on every park page and in Settings → About PetLoop:
 
@@ -60,4 +60,17 @@ The server side runs on [Deno](https://deno.com/) (MIT) in Supabase Edge Functio
 
 - **Care guides** (dogs and cats, English and Hebrew) were written by the PetLoop team with the help of an AI writing assistant. No veterinarian or professional trainer wrote or reviewed them, and the app says so on every guide.
 - **Vet directory facts** (opening claims, emergency service) are read from each facility's own website, with the source address kept.
+- **Yearly plan, *Is it urgent?* and *Can they eat this?*** (October 2026, shown to beta testers until a veterinarian has reviewed them) were written by the PetLoop team as general guidance from these sources, which the app lists beside the content:
+
+| Source | Used for |
+|---|---|
+| [ASPCA Animal Poison Control Center](https://www.aspca.org/pet-care/animal-poison-control) | foods and plants to avoid, urgent signs |
+| [MSD Veterinary Manual](https://www.msdvetmanual.com/) | emergencies and first aid, poisoning, rabies, spirocercosis |
+| [Pet Poison Helpline](https://www.petpoisonhelpline.com/) | poisons, urgent signs |
+| [AVMA](https://www.avma.org/resources-tools/pet-owners/emergencycare) | pet first aid in an emergency |
+| [WSAVA vaccination guidelines (2024)](https://wsava.org/global-guidelines/vaccination-guidelines/) | the vaccines of the yearly plan |
+| Israel Ministry of Agriculture, Veterinary Services | rabies vaccination (required by law for dogs, recommended for cats) |
+| [ESCCAP guidelines](https://www.esccap.org/guidelines/) 1 and 3 | worm control, fleas and ticks |
+| Koret School of Veterinary Medicine, Hebrew University | the "park worm" (Spirocerca lupi) in Israel |
+
 - **Brand, icons and illustrations** were made for PetLoop. The sign-in banner art was generated with an AI image tool from the owner's reference design, then traced to vector shapes.
